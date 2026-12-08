@@ -1,0 +1,131 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install ruff==0.17.5
+      - run: ruff check .
+      - run: ruff format --check .
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, python: "3.10" }
+          - { os: ubuntu-latest, python: "3.12" }
+          - { os: windows-latest, python: "3.12" }
+          - { os: macos-latest, python: "3.12" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -r requirements.txt -e ".[dev]"
+      - name: Run unit tests (with coverage on Ubuntu 3.12)
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
+        run: |
+          pip install pytest-cov
+          pytest --cov=stem3d --cov-report=term-missing:skip-covered
+      - name: Run unit tests
+        if: matrix.os != 'ubuntu-latest' || matrix.python != '3.12'
+        run: pytest
+
+  typecheck-and-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt -e ".[dev]" mypy pip-audit
+      - name: Static type check (progressive strict modules)
+        run: |
+          mypy --ignore-missing-imports --follow-imports=silent \
+            stem3d/logging_utils.py \
+            stem3d/app/i18n.py \
+            stem3d/app/theme.py \
+            stem3d/app/workspace_config.py \
+            stem3d/app/burgers_dialog.py \
+            stem3d/io/project_archive.py \
+            stem3d/core/curves/burgers_analysis.py \
+            stem3d/core/curves/multibeam_visibility.py \
+            stem3d/workflows/topology_lovo.py
+      - name: Dependency security audit (advisory)
+        continue-on-error: true
+        run: |
+          set +e
+          pip-audit --desc on > pip_audit.txt 2>&1
+          status=$?
+          cat pip_audit.txt
+          { echo "### Dependency Security Audit (\`pip-audit\`)"; echo '```'; head -n 80 pip_audit.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+
+  test-optional-extras:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install headless OpenGL/X11 libs for VTK/PyVista
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 libxrender1
+      - run: pip install -r requirements.txt -e ".[dev,gui3d,analysis]" tifffile mrcfile
+      - run: pytest tests/test_export_3d.py tests/test_network_metrics.py tests/test_seed_editor_and_viewer.py tests/test_v07_physics_and_scale.py tests/test_v10_packaging_and_diagnostics.py
+      - run: stem3d doctor
+
+  workflow:
+    # Installs the package normally and runs the complete Mo example; the run
+    # must finish with all engineering checks passed. The comparison with the
+    # paper's reference run is reported in the job summary but does not fail
+    # the job: PyPI builds of the numerical libraries change the image
+    # filtering slightly (see "Exact reproduction" in the README).
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt .
+      - name: Run the Mo example
+        working-directory: ${{ runner.temp }}
+        run: stem3d demo --output-dir runs
+      - name: Compare with the reference run
+        working-directory: ${{ runner.temp }}
+        continue-on-error: true
+        run: |
+          set +e
+          stem3d verify runs/mo_workflow_* > verify.txt 2>&1
+          status=$?
+          cat verify.txt
+          { echo "### Mo example compared with the reference run"; echo '```'; cat verify.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mo-workflow-report
+          path: |
+            ${{ runner.temp }}/runs/mo_workflow_*/workflow.html
+            ${{ runner.temp }}/verify.txt
+          if-no-files-found: ignore

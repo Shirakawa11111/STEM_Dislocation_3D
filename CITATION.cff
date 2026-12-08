@@ -1,0 +1,55 @@
+cff-version: 1.2.0
+message: "If you use stem3d in scientific research, please cite the software and the accompanying manuscript."
+title: "stem3d: Three-dimensional reconstruction of partially visible dislocations from sparse-tilt STEM images"
+version: "1.3.0"
+date-released: "2026-12-08"
+license: MIT
+repository-code: "https://github.com/Shirakawa11111/STEM_Dislocation_3D"
+type: software
+authors:
+  - family-names: Bo
+    given-names: Jingkai
+    affiliation: "School of Materials and Chemical Technology, Institute of Science Tokyo"
+  - family-names: Zhao
+    given-names: Yifang
+    affiliation: "Interdisciplinary Graduate School of Engineering Sciences, Kyushu University"
+  - family-names: Gao
+    given-names: Hongye
+    affiliation: "The Ultramicroscopy Research Center, Kyushu University"
+  - family-names: Morikawa
+    given-names: Tatsuya
+    affiliation: "Department of Materials Science and Engineering, Faculty of Engineering, Kyushu University"
+  - family-names: Hata
+    given-names: Satoshi
+    affiliation: "The Ultramicroscopy Research Center, Kyushu University"
+  - family-names: Lei
+    given-names: Xiao-Wen
+    affiliation: "School of Materials and Chemical Technology, Institute of Science Tokyo"
+keywords:
+  - scanning transmission electron microscopy
+  - STEM
+  - dislocation tomography
+  - 3D reconstruction
+  - molybdenum
+  - partial visibility
+  - electron microscopy
+  - OVITO
+  - ParaView
+preferred-citation:
+  type: article
+  title: "Three-dimensional reconstruction of partially visible dislocations in molybdenum from sparse-tilt bright-field STEM images"
+  authors:
+    - family-names: Bo
+      given-names: Jingkai
+    - family-names: Zhao
+      given-names: Yifang
+    - family-names: Gao
+      given-names: Hongye
+    - family-names: Morikawa
+      given-names: Tatsuya
+    - family-names: Hata
+      given-names: Satoshi
+    - family-names: Lei
+      given-names: Xiao-Wen
+  year: 2026
+  notes: "Manuscript citation details will be updated with journal volume and DOI upon publication."

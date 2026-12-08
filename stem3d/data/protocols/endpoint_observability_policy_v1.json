@@ -1,0 +1,29 @@
+{
+  "schema": "osm-cgi-endpoint-observability-policy-v1",
+  "status": "FIXED",
+  "open_endpoint": {
+    "minimum_observed_views": 2,
+    "minimum_tilt_span_deg": 6.0,
+    "required_projection_rank": 3,
+    "maximum_projection_condition": 100.0,
+    "maximum_boundary_constraint_residual_px": 1.0,
+    "allowed_verified_boundary_constraint_types": [
+      "fixed_3d_point",
+      "specimen_surface_intersection"
+    ]
+  },
+  "periodic_gauge": {
+    "required_status": "UNIQUE",
+    "minimum_supported_views": 3,
+    "minimum_ambiguity_gap": 0.05
+  },
+  "terminal_mapping": {
+    "ENDPOINT_OBSERVABILITY_PASS": "SUCCESS",
+    "FAILED_UNANCHORED_OPEN_ENDPOINTS": "FAILED_INSUFFICIENT_EVIDENCE",
+    "AMBIGUOUS_PERIODIC_GAUGE": "AMBIGUOUS_ASSOCIATION"
+  },
+  "retrospective_use": "not applied to earlier outputs",
+  "future_use": "post-solver check required before a reconstruction can report SUCCESS",
+  "scientific_evidence": false,
+  "claim_boundary": "This gate prevents unsupported SUCCESS states. It does not create endpoint observations, resolve periodic correspondence or validate 3-D accuracy."
+}

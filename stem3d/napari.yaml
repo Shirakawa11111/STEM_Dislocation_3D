@@ -1,0 +1,20 @@
+name: stem3d
+display_name: STEM3D Dislocation Reconstruction
+visibility: public
+categories: ["Annotation", "Measurement", "Visualization"]
+contributions:
+  commands:
+    - id: stem3d.read_session_or_run
+      python_name: stem3d.app.napari_bridge:napari_get_reader
+      title: Open STEM3D workflow run or version-2 session
+    - id: stem3d.write_vtp
+      python_name: stem3d.app.napari_bridge:write_shapes_to_vtp
+      title: Export 3-D shapes layer to VTK PolyData (.vtp)
+  readers:
+    - command: stem3d.read_session_or_run
+      accepts_directories: true
+      filename_patterns: ["*workflow_run.json", "*.session.json"]
+  writers:
+    - command: stem3d.write_vtp
+      layer_types: ["shapes"]
+      filename_extensions: [".vtp"]

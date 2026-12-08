@@ -1,0 +1,76 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stem3d"
+dynamic = ["version"]
+description = "Three-dimensional reconstruction of partially visible dislocations from sparse-tilt STEM images"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Jingkai Bo" },
+    { name = "Yifang Zhao" },
+    { name = "Hongye Gao" },
+    { name = "Tatsuya Morikawa" },
+    { name = "Satoshi Hata" },
+    { name = "Xiao-Wen Lei" },
+]
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "opencv-python>=4.8",
+    "scikit-image>=0.22",
+    "matplotlib>=3.8",
+    "customtkinter>=5.2",
+]
+
+[project.urls]
+Repository = "https://github.com/Shirakawa11111/STEM_Dislocation_3D"
+
+[project.optional-dependencies]
+metadata = ["tifffile", "mrcfile", "rosettasciio"]
+denoise = ["bm3d"]
+gui3d = ["pyvista"]
+napari = ["napari"]
+analysis = ["networkx"]
+all = ["tifffile", "mrcfile", "rosettasciio", "bm3d", "pyvista", "networkx"]
+dev = ["pytest>=8", "ruff==0.17.5"]
+
+[project.scripts]
+stem3d = "stem3d.cli:main"
+
+[project.entry-points."napari.manifest"]
+stem3d = "stem3d:napari.yaml"
+
+[tool.setuptools.dynamic]
+version = { attr = "stem3d._version.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["stem3d*"]
+
+[tool.setuptools.package-data]
+stem3d = ["data/**/*", "napari.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP"]
+ignore = [
+    "E501",  # long messages and labels stay on one line
+    "B008",  # immutable frozen-dataclass configs used as defaults
+    "B905",  # adding strict= to zip() would change failure behaviour
+]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]  # package re-exports
+
+[tool.ruff.lint.isort]
+known-first-party = ["stem3d"]

@@ -1,0 +1,45 @@
+{
+  "schema": "crystal-display-context-v1",
+  "context": {
+    "rotation_reference_to_crystal": [
+      [
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        -0.9396943877091407,
+        0.3420152887049686
+      ],
+      [
+        0.0,
+        -0.3420152887049686,
+        -0.9396943877091407
+      ]
+    ],
+    "origin_reference_px": [
+      280.1088734221894,
+      375.1914940814117,
+      93.47020968470027
+    ],
+    "origin_scope": "common display centroid; no measured crystal origin",
+    "axis_labels": [
+      "[100]",
+      "[010]",
+      "[001]"
+    ],
+    "g_hkl": [
+      2,
+      0,
+      0
+    ],
+    "reference_absolute_angle_candidate_deg": -19.999704000000005,
+    "tilt_sign_resolved": false,
+    "units": "reference pixels",
+    "certified_orientation": false,
+    "label": "Crystal axes (documented registration, convention A)",
+    "detail": "[100] / [010] / [001]; g = 200; reference frame 36 corresponds to about -20° in the acquisition record. Rotation convention A; tilt sign not yet verified; units are reference pixels and the scale is not calibrated.",
+    "scope": "Display rotation only; no source reallocation, refit, slip-plane constraint or physical scale conversion."
+  }
+}

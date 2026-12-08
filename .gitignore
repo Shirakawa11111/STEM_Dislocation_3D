@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
+venv/
+.DS_Store
+
+# workflow output
+runs/
+mo_workflow_*/
+sessions/
+matplotlib/

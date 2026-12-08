@@ -1,0 +1,79 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-python-dist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install build twine
+      - run: python -m build
+      - run: twine check dist/*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python-dist
+          path: dist/*
+
+  build-desktop-bundles:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, archive: "STEM3D-macos-arm64.zip", target: "dist/STEM3D.app" }
+          - { os: windows-latest, archive: "STEM3D-windows-x64.zip", target: "dist/STEM3D" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt . pyinstaller
+      - run: python packaging/build_app.py --clean
+      - name: Smoke-test macOS desktop binary
+        if: runner.os == 'macOS'
+        run: ./dist/STEM3D.app/Contents/MacOS/STEM3D doctor --json --output smoke_doctor.json
+      - name: Smoke-test Windows desktop binary
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $proc = Start-Process -FilePath "dist/STEM3D/STEM3D.exe" -ArgumentList @("doctor", "--json", "--output", "smoke_doctor.json") -WorkingDirectory (Get-Location) -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { exit $proc.ExitCode }
+      - name: Verify desktop binary diagnostics
+        run: python packaging/verify_smoke_doctor.py smoke_doctor.json
+      - name: Package macOS app
+        if: runner.os == 'macOS'
+        run: ditto -c -k --sequesterRsrc --keepParent dist/STEM3D.app ${{ matrix.archive }}
+      - name: Package Windows app
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path dist/STEM3D -DestinationPath ${{ matrix.archive }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-${{ runner.os }}
+          path: ${{ matrix.archive }}
+
+  github-release:
+    needs: [build-python-dist, build-desktop-bundles]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: release_assets
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release_assets/*

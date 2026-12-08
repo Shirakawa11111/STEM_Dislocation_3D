@@ -1,0 +1,6 @@
+numpy==1.26.4
+scipy==1.13.1
+opencv-python==4.8.1.78
+scikit-image==0.24.0
+matplotlib==3.9.2
+customtkinter==5.2.2

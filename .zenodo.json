@@ -1,0 +1,43 @@
+{
+  "title": "stem3d: Three-dimensional reconstruction of partially visible dislocations from sparse-tilt STEM images",
+  "description": "English desktop workstation and Python solver for three-dimensional curve reconstruction, correspondence and connectivity analysis, and 3-D visualization/export of partially visible dislocations from sparse-tilt scanning transmission electron microscopy (STEM) images.",
+  "upload_type": "software",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Bo, Jingkai",
+      "affiliation": "Institute of Science Tokyo"
+    },
+    {
+      "name": "Zhao, Yifang",
+      "affiliation": "Kyushu University"
+    },
+    {
+      "name": "Gao, Hongye",
+      "affiliation": "Kyushu University"
+    },
+    {
+      "name": "Morikawa, Tatsuya",
+      "affiliation": "Kyushu University"
+    },
+    {
+      "name": "Hata, Satoshi",
+      "affiliation": "Kyushu University"
+    },
+    {
+      "name": "Lei, Xiao-Wen",
+      "affiliation": "Institute of Science Tokyo"
+    }
+  ],
+  "keywords": [
+    "STEM",
+    "electron microscopy",
+    "dislocation tomography",
+    "3D reconstruction",
+    "molybdenum",
+    "materials characterization",
+    "OVITO",
+    "ParaView",
+    "napari"
+  ]
+}

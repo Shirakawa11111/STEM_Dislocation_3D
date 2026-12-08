@@ -1,0 +1,350 @@
+<div id="mo-workflow">
+  <div class="viz-row mo-heading"><h2>Mo single-crystal images and 3D reconstruction</h2><span id="mo-summary" class="text-small"></span></div>
+  <div class="nav nav-pills" role="tablist" aria-label="Reconstruction workflow stages" id="mo-stages">
+    <button type="button" class="nav-link" role="tab" id="mo-tab-0" aria-controls="mo-panel" aria-selected="false" data-stage="0">1 Input images</button>
+    <button type="button" class="nav-link" role="tab" id="mo-tab-1" aria-controls="mo-panel" aria-selected="false" data-stage="1">2 Image evidence</button>
+    <button type="button" class="nav-link" role="tab" id="mo-tab-2" aria-controls="mo-panel" aria-selected="false" data-stage="2">3 Source assignment</button>
+    <button type="button" class="nav-link" role="tab" id="mo-tab-3" aria-controls="mo-panel" aria-selected="false" data-stage="3">4 Partial visibility</button>
+    <button type="button" class="nav-link active" role="tab" id="mo-tab-4" aria-controls="mo-panel" aria-selected="true" data-stage="4">5 3D curves</button>
+    <button type="button" class="nav-link" role="tab" id="mo-tab-5" aria-controls="mo-panel" aria-selected="false" data-stage="5">6 Reprojection</button>
+    <button type="button" class="nav-link" role="tab" id="mo-tab-6" aria-controls="mo-panel" aria-selected="false" data-stage="6">7 Leave-one-view-out</button>
+    <button type="button" class="nav-link" role="tab" id="mo-tab-7" aria-controls="mo-panel" aria-selected="false" data-stage="7">8 Quantitative status</button>
+  </div>
+  <div id="mo-panel" role="tabpanel" aria-labelledby="mo-tab-4">
+    <div class="viz-controls">
+      <label class="form-label" id="mo-object-field">Object<select id="mo-object" class="form-select" aria-label="Reconstruction object"></select></label>
+      <label class="form-label" id="mo-view-field">Image view<select id="mo-view" class="form-select" aria-label="Image view"></select></label>
+      <label class="form-label" id="mo-case-field" hidden>Topology comparison<select id="mo-case" class="form-select" aria-label="Topology comparison"></select></label>
+    </div>
+    <div class="viz-row mo-tools">
+      <div class="viz-row" id="mo-image-tools">
+        <button class="btn btn-ghost" type="button" id="mo-prev" aria-label="Previous view" data-tooltip="Previous view"><i data-lucide="chevron-left"></i></button>
+        <button class="btn btn-ghost" type="button" id="mo-next" aria-label="Next view" data-tooltip="Next view"><i data-lucide="chevron-right"></i></button>
+        <label class="form-check"><input id="mo-hints" class="form-check-input" type="checkbox"><span class="form-check-label">Manual initialization</span></label>
+      </div>
+      <div class="viz-row" id="mo-three-tools">
+        <label class="form-label" id="mo-coordinate-field" hidden>Coordinates<select id="mo-coordinate" class="form-select" aria-label="3D coordinate display"><option value="sample">Reference specimen frame</option><option value="crystal">Crystal axes (convention A)</option></select></label>
+        <button class="btn btn-ghost" type="button" id="mo-reset" aria-label="Reset 3D view" data-tooltip="Reset 3D view"><i data-lucide="rotate-ccw"></i></button>
+        <button class="btn btn-ghost" type="button" id="mo-play" aria-label="Rotate 3D view" aria-pressed="false" data-tooltip="Rotate 3D view"><i data-lucide="play"></i></button>
+        <label class="form-check"><input id="mo-plane" class="form-check-input" type="checkbox"><span class="form-check-label">Observation planes</span></label>
+        <label class="form-check"><input id="mo-unknown" class="form-check-input" type="checkbox" checked><span class="form-check-label">Unresolved extensions</span></label>
+        <label class="form-check"><input id="mo-alternatives" class="form-check-input" type="checkbox"><span class="form-check-label">Periodic alternatives</span></label>
+      </div>
+      <output id="mo-stage-status" class="text-small tabular-nums" aria-live="polite"></output>
+    </div>
+    <div id="mo-visual" class="mo-visual">
+      <canvas id="mo-image" aria-label="Mo image, extracted curves and reprojection"></canvas>
+      <div id="mo-world" aria-label="Mo conditional 3D curves" role="img"></div>
+      <svg id="mo-validation" role="img" aria-label="Leave-one-view-out error"></svg>
+    </div>
+    <div id="mo-legends" class="viz-row text-small"></div>
+    <div id="mo-selected-detail" class="text-small mo-detail" aria-live="polite"></div>
+    <div id="mo-chart-tooltip" class="tooltip" role="tooltip" hidden></div>
+    <div id="mo-quantitative" hidden>
+      <div class="table-responsive"><table class="table table-sm" id="mo-state-table"><thead><tr><th>Object</th><th>Image</th><th>Association</th><th>Visibility</th><th>Identifiability</th><th>Topology</th><th>Geometry</th></tr></thead><tbody></tbody></table></div>
+      <table class="table table-sm" id="mo-gates"><thead><tr><th>Quantitative check</th><th>Status</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div id="mo-error" class="text-destructive text-small" role="alert" hidden></div>
+  </div>
+  <style>
+    #mo-workflow { width:100%; letter-spacing:0; position:relative; }
+    #mo-workflow .mo-heading { justify-content:space-between; gap:8px; margin-bottom:8px; }
+    #mo-workflow .mo-heading h2 { margin:0; }
+    #mo-workflow #mo-stages { margin-bottom:12px; flex-wrap:wrap; }
+    #mo-workflow .mo-tools { min-height:44px; margin:8px 0; gap:12px; justify-content:space-between; }
+    #mo-workflow .mo-visual { position:relative; width:100%; height:480px; }
+    #mo-workflow #mo-image, #mo-workflow #mo-world, #mo-workflow #mo-validation { width:100%; height:100%; display:block; }
+    #mo-workflow #mo-world { position:absolute; inset:0; }
+    #mo-workflow #mo-world canvas { display:block; width:100%; height:100%; touch-action:none; }
+    #mo-workflow [hidden] { display:none !important; }
+    #mo-workflow .mo-detail { min-height:2em; margin-top:8px; overflow-wrap:anywhere; }
+    #mo-workflow .mo-swatch { display:inline-block; width:18px; height:3px; vertical-align:middle; margin-right:5px; }
+    #mo-workflow #mo-legends { margin-top:8px; gap:12px; }
+    #mo-workflow #mo-legends span { white-space:nowrap; }
+    #mo-workflow #mo-state-table { margin-top:12px; }
+    #mo-workflow #mo-validation text { fill:var(--foreground); font-size:12px; }
+    #mo-workflow #mo-chart-tooltip { position:absolute; pointer-events:none; z-index:3; background:var(--popover); color:var(--popover-foreground); }
+    #mo-workflow .mo-series-toggle { padding:4px 0; border:0; border-radius:0; background:transparent; color:var(--foreground); font:inherit; cursor:pointer; }
+    #mo-workflow #mo-validation .domain, #mo-workflow #mo-validation .tick line { stroke:var(--border); }
+    #mo-workflow .mo-hit { cursor:pointer; }
+    @media(max-width:520px) {
+      #mo-workflow .mo-visual { height:390px; }
+      #mo-workflow .mo-tools { align-items:flex-start; }
+      #mo-workflow #mo-stage-status { flex-basis:100%; }
+    }
+  </style>
+  <!--__PIPELINE_DATA__-->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script>
+  (() => {
+    const root=document.getElementById('mo-workflow');
+    const data=JSON.parse(root.querySelector('script[type="application/json"]').textContent);
+    const $=id=>root.querySelector('#'+id);
+    const params=new URLSearchParams(location.search);
+    const requestedStage=Number(params.get('stage'));
+    let stage=params.has('stage')&&Number.isInteger(requestedStage)&&requestedStage>=0&&requestedStage<8?requestedStage:4;
+    let objectId=data.objects.some(o=>o.id===params.get('object'))?params.get('object'):'all';
+    let viewIndex=params.has('view')&&data.views[Number(params.get('view'))]?Number(params.get('view')):3;
+    let caseId=data.comparisons.some(c=>c.id===params.get('case'))?params.get('case'):'open_closed';
+    let renderer,scene,camera,orbit,group,planeGroup,axesGroup,texture;
+    let coordinateMode='sample';
+    let activeBounds=null, activePoints=[], cameraRadius=1, lastFrame=0, framedObject=null;
+    const hiddenSeries=new Set();
+    const colorProbe=document.createElement('span');colorProbe.style.cssText='position:absolute;visibility:hidden;pointer-events:none';root.append(colorProbe);
+    const colorCanvas=document.createElement('canvas');colorCanvas.width=1;colorCanvas.height=1;const colorContext=colorCanvas.getContext('2d');
+    const css=name=>{colorProbe.style.color=`var(${name})`;colorContext.clearRect(0,0,1,1);colorContext.fillStyle=getComputedStyle(colorProbe).color;colorContext.fillRect(0,0,1,1);const p=colorContext.getImageData(0,0,1,1).data;return `rgba(${p[0]},${p[1]},${p[2]},${p[3]/255})`;};
+    const foreground=()=>css('--foreground');
+    const colors=()=>Array.from({length:6},(_,i)=>css('--viz-series-'+(i+1)));
+    const statusNames={PASS:'Pass',PARTIAL:'Partial',NOT_ASSESSED:'Not assessed',UNKNOWN:'Unknown',UNSTABLE:'Unstable',AMBIGUOUS:'Ambiguous',INSUFFICIENT_EVIDENCE:'Insufficient evidence',FINITE_SET_ONLY:'Finite set',NUMERICAL_FAILURE:'Numerical failure'};
+    const textStatus=s=>statusNames[s]||s;
+    const objectColor=o=>colors()[o.color_index%6];
+    const selectedObjects=()=>data.objects.filter(o=>objectId==='all'||o.id===objectId);
+    const images=new Map();
+    function image(src){ if(!images.has(src)){const im=new Image();im.onload=()=>{if(stage!==4)drawImage();};im.src=src;images.set(src,im);}return images.get(src); }
+    function option(select,value,label){const el=document.createElement('option');el.value=value;el.textContent=label;select.append(el);}
+    option($('mo-object'),'all','All objects');
+    data.objects.forEach(o=>option($('mo-object'),o.id,o.id));
+    data.views.forEach((v,i)=>option($('mo-view'),String(i),v.file+' / '+v.tilt_deg+'°'));
+    data.comparisons.forEach(c=>option($('mo-case'),c.id,c.label));
+    $('mo-view').value=String(viewIndex);
+    $('mo-object').value=objectId;$('mo-case').value=caseId;
+    $('mo-summary').textContent=data.summary;
+    const setVisible=(id,visible)=>{$(id).hidden=!visible;};
+    function render(){
+      root.dataset.stage=String(stage);
+      $('mo-chart-tooltip').hidden=true;
+      root.querySelectorAll('[data-stage]').forEach(button=>{
+        const active=Number(button.dataset.stage)===stage;
+        button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));
+      });
+      $('mo-panel').hidden=false;$('mo-panel').setAttribute('aria-labelledby','mo-tab-'+stage);
+      setVisible('mo-image-tools',stage<4||stage===5);
+      setVisible('mo-three-tools',stage===4);
+      setVisible('mo-coordinate-field',Boolean(data.crystallography));
+      setVisible('mo-view-field',stage!==7);
+      setVisible('mo-object-field',stage!==6);
+      setVisible('mo-case-field',stage===6);
+      setVisible('mo-quantitative',stage===7);
+      setVisible('mo-visual',stage!==7);
+      setVisible('mo-image',stage<4||stage===5);
+      setVisible('mo-world',stage===4);
+      setVisible('mo-validation',stage===6);
+      $('mo-prev').disabled=viewIndex===0;$('mo-next').disabled=viewIndex===data.views.length-1;
+      $('mo-stage-status').textContent=data.stage_status[stage];
+      $('mo-legends').replaceChildren();
+      const legend=stage===6?[]:selectedObjects();
+      legend.forEach(o=>{const span=document.createElement('span');const swatch=document.createElement('i');swatch.className='mo-swatch';swatch.style.background=objectColor(o);span.append(swatch,document.createTextNode(o.id));$('mo-legends').append(span);});
+      if(stage===4){initThree();buildThree();}
+      else if(stage===6)drawValidation();
+      else if(stage!==7)drawImage();
+      renderTables();updateDetail();
+    }
+    function updateDetail(){
+      const view=data.views[viewIndex];
+      const objects=selectedObjects();
+      let value='';
+      if(stage===4){
+        value=objectId==='all'?'Reference-pixel coordinates · solid: conditional curve; dashed: unresolved extension':objects[0].geometry_note;
+        if(data.crystallography)value+=' · '+(coordinateMode==='crystal'?data.crystallography.detail:'Crystal axes from the documented orientation can be shown; see the crystal-axis note for orientation and scale limits');
+        if($('mo-alternatives').checked)value+=' · faint lines: correspondence sensitivity of the primary source path';
+      }else if(stage===6){
+        const comparison=data.comparisons.find(c=>c.id===caseId);
+        value=comparison.state_label+' · '+comparison.reason_label;
+      }else if(stage===7){value='Unknown or ambiguous states do not count as passed · no independent experimental 3D accuracy established';}
+      else {
+        value=view.file+' · relative tilt '+view.tilt_deg+'° · '+(stage===5?'distance from source points to the projected curve, not an independent accuracy':'pixel coordinates');
+        if(objectId!=='all'){
+          const f=objects[0].frames[String(view.id)];
+          if(stage===2)value+=' · '+f.assignment_label;
+          if(stage===3)value+=' · '+f.visibility_label;
+          if(stage===5)value+=' · RMSE '+(f.reprojection_rmse_px===null?'unavailable':f.reprojection_rmse_px.toFixed(2)+' px');
+        }
+      }
+      $('mo-selected-detail').textContent=value;
+    }
+    function roi(){
+      if(objectId==='all')return [-25,-25,1049,1049];
+      const o=data.objects.find(o=>o.id===objectId),f=o.frames[String(data.views[viewIndex].id)];
+      const b=f.bbox.slice();const pad=Math.max(8,.12*Math.max(b[2]-b[0],b[3]-b[1]));
+      return [b[0]-pad,b[1]-pad,b[2]+pad,b[3]+pad];
+    }
+    function strokePath(ctx,points,project,color,width=1.8,dash=[]){
+      if(points.length<2)return;ctx.beginPath();points.forEach((q,i)=>{const p=project(q);i?ctx.lineTo(...p):ctx.moveTo(...p);});ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);
+    }
+    function drawImage(){
+      if(!(stage<4||stage===5))return;
+      const canvas=$('mo-image'),box=$('mo-visual').getBoundingClientRect();if(!box.width||!box.height)return;
+      const ratio=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(box.width*ratio);canvas.height=Math.round(box.height*ratio);
+      const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);ctx.clearRect(0,0,box.width,box.height);
+      const bounds=roi(),m={l:48,r:12,t:14,b:35};const scale=Math.min((box.width-m.l-m.r)/(bounds[2]-bounds[0]),(box.height-m.t-m.b)/(bounds[3]-bounds[1]));
+      const w=(bounds[2]-bounds[0])*scale,h=(bounds[3]-bounds[1])*scale;
+      const ox=m.l+(box.width-m.l-m.r-w)/2,oy=m.t+(box.height-m.t-m.b-h)/2;
+      const project=q=>[ox+(q[0]-bounds[0])*scale,oy+(q[1]-bounds[1])*scale];
+      const view=data.views[viewIndex];const objects=selectedObjects();
+      const responseWeight=objectId==='C01'?'0.0':'0.65';
+      const crop=objectId!=='all'&&stage!==1?objects[0].frames[String(view.id)].crop:null;
+      const source=stage===1?(view.response[responseWeight]||view.response['0.65']):(crop?crop.image:view.image);
+      const im=image(source);
+      ctx.save();ctx.beginPath();ctx.rect(ox,oy,w,h);ctx.clip();
+      if(im.complete&&im.naturalWidth){const b=crop?crop.bounds:[0,0,view.shape[1],view.shape[0]],p=project(b.slice(0,2));ctx.drawImage(im,p[0],p[1],(b[2]-b[0])*scale,(b[3]-b[1])*scale);}
+      objects.forEach(o=>{
+        const f=o.frames[String(view.id)],color=objectColor(o);
+        if(stage===1)strokePath(ctx,f.primary,project,color,1.5);
+        if(stage===2){
+          f.candidates.forEach(q=>{ctx.globalAlpha=.28;strokePath(ctx,q,project,color,1);});ctx.globalAlpha=1;
+          f.selected.forEach(q=>strokePath(ctx,q,project,color,2.3));
+        }
+        if(stage===3){
+          strokePath(ctx,f.primary,project,css('--muted-foreground'),1,[3,3]);
+          f.visible.forEach(q=>strokePath(ctx,q,project,color,2.5));
+          f.missing.forEach(q=>strokePath(ctx,q,project,css('--viz-series-3'),2,[4,3]));
+          if(bounds[1]<0){const p=project([bounds[0],0]);ctx.strokeStyle=foreground();ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(ox,p[1]);ctx.lineTo(ox+w,p[1]);ctx.stroke();ctx.setLineDash([]);}
+        }
+        if(stage===5){
+          f.visible.forEach(q=>strokePath(ctx,q,project,css('--muted-foreground'),3));
+          strokePath(ctx,f.projection,project,color,1.8);
+          f.residual_segments.forEach(seg=>{ctx.globalAlpha=.5;strokePath(ctx,seg,project,css('--viz-series-4'),1);});ctx.globalAlpha=1;
+        }
+        if($('mo-hints').checked){
+          strokePath(ctx,f.hints,project,css('--viz-series-3'),1.3,[5,3]);
+          f.hints.forEach(q=>{const p=project(q);ctx.strokeStyle=css('--viz-series-3');ctx.strokeRect(p[0]-3,p[1]-3,6,6);});
+        }
+      });
+      ctx.restore();ctx.strokeStyle=css('--border');ctx.strokeRect(ox,oy,w,h);
+      ctx.fillStyle=foreground();ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('X (px)',ox+w/2,box.height-3);
+      ctx.save();ctx.translate(12,oy+h/2);ctx.rotate(-Math.PI/2);ctx.fillText('Y (px)',0,0);ctx.restore();
+      const ticks=box.width<450?3:5;
+      for(let i=0;i<ticks;i++){
+        const a=i/(ticks-1);ctx.textAlign='center';ctx.fillText(String(Math.round(bounds[0]+a*(bounds[2]-bounds[0]))),ox+a*w,oy+h+17);
+        ctx.textAlign='right';ctx.fillText(String(Math.round(bounds[1]+a*(bounds[3]-bounds[1]))),ox-6,oy+a*h+4);
+      }
+      canvas.dataset.nonblank=String(im.complete&&im.naturalWidth>0);
+    }
+    function vector(q){
+      if(coordinateMode==='crystal'&&data.crystallography){
+        const c=data.crystallography,p=q.map((v,i)=>v-c.origin_reference_px[i]);
+        const r=c.rotation_reference_to_crystal.map(row=>row.reduce((s,v,i)=>s+v*p[i],0));
+        return new THREE.Vector3(...r);
+      }
+      return new THREE.Vector3(q[0],-q[1],-q[2]);
+    }
+    function initThree(){
+      if(renderer)return;
+      if(!window.THREE||!THREE.OrbitControls){$('mo-error').textContent='3D libraries not loaded';$('mo-error').hidden=false;return;}
+      try {renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});}
+      catch(error){$('mo-error').textContent='WebGL unavailable: '+error.message;$('mo-error').hidden=false;return;}
+      renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setClearColor(0,0);
+      $('mo-world').append(renderer.domElement);
+      scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(38,1,.1,10000);
+      orbit=new THREE.OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.dampingFactor=.08;orbit.autoRotateSpeed=.8;
+      group=new THREE.Group();planeGroup=new THREE.Group();axesGroup=new THREE.Group();scene.add(group,planeGroup,axesGroup);
+      const animate=t=>{requestAnimationFrame(animate);if(stage!==4||!root.isConnected)return;orbit.update();scaleLabels();renderer.render(scene,camera);lastFrame=t;renderer.domElement.dataset.rendered='true';};requestAnimationFrame(animate);
+    }
+    function clearGroup(target){while(target.children.length){const child=target.children[0];target.remove(child);child.geometry?.dispose();if(child.material){const materials=Array.isArray(child.material)?child.material:[child.material];materials.forEach(m=>{m.map?.dispose();m.dispose();});}}}
+    function addCurve(points,color,radius,opacity=1,dashed=false){
+      if(points.length<2)return;
+      if(dashed){const g=new THREE.BufferGeometry().setFromPoints(points.map(vector));const line=new THREE.Line(g,new THREE.LineDashedMaterial({color,dashSize:radius*5,gapSize:radius*3,transparent:true,opacity}));line.computeLineDistances();group.add(line);return;}
+      const curve=new THREE.CatmullRomCurve3(points.map(vector),false,'centripetal');
+      const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(8,points.length*2),radius,6,false),new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity}));group.add(mesh);
+    }
+    function addLabel(text,position,scale){
+      const canvas=document.createElement('canvas');canvas.width=128;canvas.height=48;const ctx=canvas.getContext('2d');ctx.font='24px system-ui';ctx.fillStyle=foreground();ctx.textAlign='center';ctx.fillText(text,64,32);
+      const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),transparent:true,depthTest:false}));sprite.position.copy(position);sprite.scale.set(scale*2.6,scale,1);axesGroup.add(sprite);
+    }
+    function scaleLabels(){const height=$('mo-world').clientHeight;if(!height)return;axesGroup.children.filter(c=>c.isSprite).forEach(sprite=>{const size=camera.position.distanceTo(sprite.position)*2*Math.tan(camera.fov*Math.PI/360)/height*26;sprite.scale.set(size*128/48,size,1);});}
+    function buildThree(){
+      if(!renderer)return;clearGroup(group);clearGroup(planeGroup);clearGroup(axesGroup);
+      const objects=selectedObjects();const points=objects.flatMap(o=>o.curve);
+      if(!points.length)return;
+      const bounds=new THREE.Box3().setFromPoints(points.map(vector));const size=bounds.getSize(new THREE.Vector3());
+      const radius=Math.max(size.length()/260,.15);
+      objects.forEach(o=>{
+        o.supported_segments.forEach(q=>addCurve(q,objectColor(o),radius));
+        if($('mo-unknown').checked)o.unknown_segments.forEach(q=>addCurve(q,objectColor(o),radius,.5,true));
+        if($('mo-alternatives').checked&&o.periodic)o.alternatives.filter(a=>a.curve).forEach(a=>addCurve(a.curve,objectColor(o),radius*.45,.25));
+        if(objectId==='all')addLabel(o.id.replace('_',' '),vector(o.curve[Math.floor(o.curve.length*.45)]).add(new THREE.Vector3(radius*8,radius*6,0)),radius*8);
+      });
+      if($('mo-plane').checked){
+        const v=data.views[viewIndex],r=v.rotation,a=v.affine,off=v.offset;const det=a[0][0]*a[1][1]-a[0][1]*a[1][0];
+        function corner(x,y){x-=off[0];y-=off[1];const u=(a[1][1]*x-a[0][1]*y)/det, w=(-a[1][0]*x+a[0][0]*y)/det;return vector([r[0][0]*u+r[1][0]*w,r[0][1]*u+r[1][1]*w,r[0][2]*u+r[1][2]*w]);}
+        const corners=[corner(0,0),corner(v.shape[1],0),corner(v.shape[1],v.shape[0]),corner(0,v.shape[0])];
+        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(corners.flatMap(p=>p.toArray()),3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,1,1,0,0,0],2));g.setIndex([0,1,2,0,2,3]);
+        texture=new THREE.TextureLoader().load(v.image,()=>renderer.render(scene,camera));
+        const material=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,transparent:true,opacity:.3,depthWrite:false});planeGroup.add(new THREE.Mesh(g,material));
+      }
+      const length=Math.max(size.x,size.y,size.z)*.22;const origin=bounds.min.clone();
+      const sign=coordinateMode==='crystal'?1:-1;
+      const directions=[new THREE.Vector3(length,0,0),new THREE.Vector3(0,sign*length,0),new THREE.Vector3(0,0,sign*length)];
+      const axisLabels=coordinateMode==='crystal'?['[100]','[010]','[001]']:['X','Y','Z'];
+      directions.forEach((d,i)=>{const end=origin.clone().add(d);const g=new THREE.BufferGeometry().setFromPoints([origin,end]);axesGroup.add(new THREE.Line(g,new THREE.LineBasicMaterial({color:foreground(),transparent:true,opacity:.6})));addLabel(axisLabels[i],end,length*.16);});
+      const refit=framedObject!==objectId||!activeBounds;activeBounds=bounds;activePoints=points.map(vector);if(refit){resetCamera();framedObject=objectId;}resize();
+      $('mo-world').dataset.curveCount=String(group.children.length);
+      $('mo-world').dataset.objectCount=String(objects.length);
+    }
+    function resetCamera(){if(!camera||!activeBounds)return;const center=activeBounds.getCenter(new THREE.Vector3());const size=activeBounds.getSize(new THREE.Vector3());cameraRadius=Math.max(size.length(),10);const box=$('mo-world').getBoundingClientRect(),aspect=box.width/box.height,tanY=Math.tan(camera.fov*Math.PI/360),direction=new THREE.Vector3(.6,.45,1.1).normalize();camera.position.copy(center).add(direction);camera.lookAt(center);const inverse=camera.quaternion.clone().invert();let distance=10;activePoints.forEach(p=>{const local=p.clone().sub(center).applyQuaternion(inverse);distance=Math.max(distance,local.z+Math.abs(local.x)/(tanY*aspect),local.z+Math.abs(local.y)/tanY);});orbit.target.copy(center);camera.position.copy(center).add(direction.multiplyScalar(distance*1.2));camera.near=cameraRadius/1000;camera.far=cameraRadius*30;camera.updateProjectionMatrix();orbit.minDistance=cameraRadius*.08;orbit.maxDistance=cameraRadius*8;orbit.update();scaleLabels();}
+    function resize(){
+      if(stage===4&&renderer){const box=$('mo-world').getBoundingClientRect();if(box.width&&box.height){renderer.setSize(box.width,box.height,false);camera.aspect=box.width/box.height;camera.updateProjectionMatrix();renderer.render(scene,camera);}}
+      else if(stage===6)drawValidation();else drawImage();
+    }
+    function drawValidation(){
+      if(!window.d3)return;
+      const svg=d3.select($('mo-validation'));svg.selectAll('*').remove();const box=$('mo-visual').getBoundingClientRect();if(!box.width)return;
+      const width=box.width,height=box.height,margin={left:64,right:18,top:34,bottom:48};svg.attr('viewBox',`0 0 ${width} ${height}`);
+      const c=data.comparisons.find(c=>c.id===caseId);const values=c.series.flatMap(s=>s.values.filter(v=>v!==null));
+      const x=d3.scaleLinear().domain([0,7]).range([margin.left+8,width-margin.right-8]);
+      const y=d3.scaleLinear().domain([0,Math.max(5,d3.max(values)||0)*1.12]).nice().range([height-margin.bottom-6,margin.top+6]);
+      svg.append('rect').attr('data-chart-frame','').attr('x',margin.left).attr('y',margin.top).attr('width',width-margin.left-margin.right).attr('height',height-margin.top-margin.bottom).attr('fill','none').attr('stroke',css('--border'));
+      svg.append('g').attr('transform',`translate(0,${height-margin.bottom})`).call(d3.axisBottom(x).tickValues(width<500?[0,2,4,7]:d3.range(8)).tickFormat(d3.format('d')));
+      svg.append('g').attr('transform',`translate(${margin.left},0)`).call(d3.axisLeft(y).ticks(5));
+      svg.append('text').attr('class','axis-title').attr('data-axis','x').attr('x',(margin.left+width-margin.right)/2).attr('y',height-4).attr('text-anchor','middle').text('Held-out view');
+      svg.append('text').attr('class','axis-title').attr('data-axis','y').attr('transform',`translate(16,${height/2}) rotate(-90)`).attr('text-anchor','middle').text('Source-projection RMSE (px)');
+      svg.append('line').attr('x1',margin.left).attr('x2',width-margin.right).attr('y1',y(5)).attr('y2',y(5)).attr('stroke',css('--muted-foreground')).attr('stroke-dasharray','3,4');
+      svg.append('text').attr('x',width-margin.right-5).attr('y',y(5)-6).attr('text-anchor','end').text('5 px');
+      $('mo-legends').replaceChildren();
+      c.series.forEach((series,i)=>{
+        const visible=!hiddenSeries.has(caseId+':'+i);
+        const line=d3.line().defined(d=>d.value!==null).x(d=>x(d.view)).y(d=>y(d.value));const points=series.values.map((value,view)=>({value,view}));
+        if(visible){svg.append('path').datum(points).attr('data-series',i).attr('d',line).attr('fill','none').attr('stroke',colors()[i]).attr('stroke-width',2);
+        svg.selectAll('.series-'+i).data(points.filter(d=>d.value!==null)).join('circle').attr('cx',d=>x(d.view)).attr('cy',d=>y(d.value)).attr('r',4).attr('fill',colors()[i]);}
+        const button=document.createElement('button');button.type='button';button.className='mo-series-toggle';button.setAttribute('aria-pressed',String(visible));const swatch=document.createElement('i');swatch.className='mo-swatch';swatch.style.background=colors()[i];swatch.style.opacity=visible?'1':'.25';button.append(swatch,document.createTextNode(series.label));button.onclick=()=>{const key=caseId+':'+i;hiddenSeries.has(key)?hiddenSeries.delete(key):hiddenSeries.add(key);drawValidation();};$('mo-legends').append(button);
+      });
+      const selected=svg.append('g');
+      function pick(index){selected.selectAll('*').remove();selected.append('line').attr('x1',x(index)).attr('x2',x(index)).attr('y1',margin.top).attr('y2',height-margin.bottom).attr('stroke',foreground()).attr('opacity',.25);const texts=c.series.map(s=>s.label+': '+(s.values[index]===null?'failed':s.values[index].toFixed(2)+' px'));$('mo-selected-detail').textContent='Held-out view '+index+' · '+texts.join(' · ')+' · '+c.state_label;}
+      const hover=svg.append('g');
+      function showHover(event,target){
+        const [px]=d3.pointer(event,target),fraction=Math.max(0,Math.min(7,x.invert(px))),lo=Math.floor(fraction),hi=Math.ceil(fraction);
+        hover.selectAll('*').remove();hover.append('line').attr('data-chart-hover-guide','').attr('x1',px).attr('x2',px).attr('y1',margin.top).attr('y2',height-margin.bottom).attr('stroke',foreground()).attr('opacity',.4);
+        const lines=['Held-out view '+fraction.toFixed(2)];c.series.forEach((s,i)=>{if(hiddenSeries.has(caseId+':'+i))return;const a=s.values[lo],b=s.values[hi];if(a===null||b===null){lines.push(s.label+': unavailable');return;}const value=a+(b-a)*(fraction-lo);hover.append('circle').attr('data-chart-hover-marker','').attr('cx',px).attr('cy',y(value)).attr('r',5).attr('fill',colors()[i]);lines.push(s.label+': '+value.toFixed(2)+' px');});
+        const tip=$('mo-chart-tooltip');tip.replaceChildren();lines.forEach(line=>{const row=document.createElement('div');row.textContent=line;tip.append(row);});tip.hidden=false;const r=root.getBoundingClientRect();tip.style.left=Math.max(0,Math.min(event.clientX-r.left+12,r.width-tip.offsetWidth-4))+'px';tip.style.top=Math.max(0,event.clientY-r.top-tip.offsetHeight-12)+'px';
+      }
+      svg.append('rect').attr('data-chart-hit','').attr('data-chart-hover-overlay','cross-series').attr('x',margin.left).attr('y',margin.top).attr('width',width-margin.left-margin.right).attr('height',height-margin.top-margin.bottom).attr('fill','transparent').on('pointermove',function(event){showHover(event,this);}).on('pointerleave',()=>{hover.selectAll('*').remove();$('mo-chart-tooltip').hidden=true;}).on('click',function(event){const [px]=d3.pointer(event,this);viewIndex=Math.max(0,Math.min(7,Math.round(x.invert(px))));$('mo-view').value=String(viewIndex);pick(viewIndex);showHover(event,this);});
+      pick(viewIndex);
+    }
+    function renderTables(){
+      const body=$('mo-state-table').querySelector('tbody');body.replaceChildren();
+      selectedObjects().forEach(o=>{const row=document.createElement('tr');[o.id,...['image_support','association','visibility','identifiability','topology','geometry'].map(k=>textStatus(o.layers[k]))].forEach(v=>{const td=document.createElement('td');td.textContent=v;row.append(td);});body.append(row);});
+      const gates=$('mo-gates').querySelector('tbody');gates.replaceChildren();
+      data.gates.forEach(g=>{const row=document.createElement('tr');[g.label,g.value].forEach(v=>{const td=document.createElement('td');td.textContent=v;row.append(td);});gates.append(row);});
+    }
+    $('mo-stages').addEventListener('click',event=>{const button=event.target.closest('[data-stage]');if(button){stage=Number(button.dataset.stage);render();}});
+    $('mo-coordinate').addEventListener('change',()=>{coordinateMode=$('mo-coordinate').value;framedObject=null;buildThree();updateDetail();});
+    $('mo-object').addEventListener('change',event=>{objectId=event.target.value;render();});
+    $('mo-view').addEventListener('change',event=>{viewIndex=Number(event.target.value);render();});
+    $('mo-case').addEventListener('change',event=>{caseId=event.target.value;render();});
+    $('mo-prev').onclick=()=>{viewIndex=Math.max(0,viewIndex-1);$('mo-view').value=String(viewIndex);render();};
+    $('mo-next').onclick=()=>{viewIndex=Math.min(data.views.length-1,viewIndex+1);$('mo-view').value=String(viewIndex);render();};
+    $('mo-reset').onclick=resetCamera;
+    $('mo-play').onclick=()=>{if(!orbit)return;orbit.autoRotate=!orbit.autoRotate;$('mo-play').setAttribute('aria-pressed',String(orbit.autoRotate));$('mo-play').setAttribute('aria-label',orbit.autoRotate?'Pause rotation':'Rotate 3D view');$('mo-play').setAttribute('data-tooltip',orbit.autoRotate?'Pause rotation':'Rotate 3D view');$('mo-play').innerHTML='<i data-lucide="'+(orbit.autoRotate?'pause':'play')+'"></i>';if(window.lucide)lucide.createIcons({attrs:{width:18,height:18}});};
+    ['mo-hints','mo-plane','mo-unknown','mo-alternatives'].forEach(id=>$(id).addEventListener('change',()=>{if(stage===4)buildThree();else drawImage();updateDetail();}));
+    new ResizeObserver(resize).observe($('mo-visual'));
+    new ResizeObserver(()=>{if(window.parent!==window)window.parent.postMessage({type:'mo-workflow-height',height:Math.ceil(root.getBoundingClientRect().height)+44},'*');}).observe(root);
+    $('mo-stages').addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?7:(stage+(event.key==='ArrowRight'?1:7))%8;$('mo-tab-'+next).click();$('mo-tab-'+next).focus();});
+    const appearance=window.matchMedia('(prefers-color-scheme: dark)');appearance.addEventListener('change',()=>render());
+    if(window.lucide)lucide.createIcons({attrs:{width:18,height:18,'stroke-width':1.7}});
+    render();
+    root.dataset.ready='true';
+  })();
+  </script>
+</div>
